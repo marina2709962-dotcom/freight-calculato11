@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freight Calculator PRO</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js">
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --steel:#1a2332;--steel-mid:#243147;--steel-light:#2e3f5a;
+  --accent:#f4a012;--surface:#1e2d42;--border:rgba(138,155,176,0.25);
+  --text:#e8edf4;--muted:#7a8fa8;--green:#22c55e;--red:#ef4444;
+}
+html,body{font-family:'Barlow',sans-serif;background:var(--steel);color:var(--text);min-height:100vh;font-size:14px;}
+.train-header{background:var(--steel-mid);border-bottom:3px solid var(--accent);}
+.header-inner{display:flex;align-items:center;gap:16px;padding:18px 24px 22px;flex-wrap:wrap;}
+.header-title{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:900;color:var(--accent);letter-spacing:2px;text-transform:uppercase;}
+.header-sub{font-size:11px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:2px;}
+.rail-track{height:8px;background:var(--steel-mid);border-top:2px solid var(--accent);display:flex;align-items:center;padding:0 24px;gap:20px;}
+.rail-tie{width:12px;height:4px;background:var(--muted);border-radius:2px;}
+.tabs-bar{background:var(--steel-mid);padding:0 24px;border-bottom:1px solid var(--border);}
+.tabs{display:flex;}
+.tab{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:11px 18px;border-bottom:2px solid transparent;cursor:pointer;color:var(--muted);transition:all .2s;}
+.tab.active{color:var(--accent);border-bottom:2px solid var(--accent);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.main{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 152px);}
+.panel{padding:18px 22px;border-right:1px solid var(--border);}
+.panel:last-child{border-right:none;}
+.section-label{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px;letter-spacing:.3px;}
+input,select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px 10px;font-size:13px;font-family:'Barlow',sans-serif;outline:none;transition:border-color .2s;}
+input:focus,select:focus{border-color:var(--accent);}
+select option{background:var(--steel-mid);}
+.row{display:grid;gap:8px;margin-bottom:10px;}
+.c2{grid-template-columns:1fr 1fr;}
+.c3{grid-template-columns:1fr 1fr 1fr;}
+.c4{grid-template-columns:1fr 1fr 1fr 1fr;}
+.btn{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;transition:all .15s;text-transform:uppercase;white-space:nowrap;}
+.btn-primary{background:var(--accent);color:#000;}
+.btn-primary:hover{background:#e8960a;}
+.btn-secondary{background:var(--steel-light);color:var(--text);border:1px solid var(--border);}
+.btn-secondary:hover{background:var(--steel-mid);}
+.btn-danger{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.btn-danger:hover{background:rgba(239,68,68,.25);}
+.btn-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3);}
+.btn-green:hover{background:rgba(34,197,94,.25);}
+.btn-blue{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3);}
+.btn-blue:hover{background:rgba(59,130,246,.25);}
+.btn-sm{padding:5px 10px;font-size:11px;}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.route-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;position:relative;}
+.route-card .rdel{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;transition:color .15s;}
+.route-card .rdel:hover{color:var(--red);}
+.route-tag{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
+.cost-table{width:100%;border-collapse:collapse;font-size:12px;}
+.cost-table th{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:7px 5px;border-bottom:1px solid var(--border);text-align:left;font-weight:600;}
+.cost-table td{padding:4px 4px;border-bottom:1px solid rgba(138,155,176,.08);}
+.cost-table tr:hover td{background:rgba(255,255,255,.02);}
+.cost-table input,.cost-table select{padding:5px 7px;font-size:12px;}
+.del-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:3px 5px;border-radius:4px;transition:all .15s;}
+.del-btn:hover{background:rgba(239,68,68,.15);color:var(--red);}
+.summary-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}
+.summary-table th{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:1px solid var(--border);text-align:left;}
+.summary-table td{padding:7px 8px;border-bottom:1px solid rgba(138,155,176,.1);}
+.summary-table tr:hover td{background:rgba(255,255,255,.03);}
+.subtotal-row td{background:rgba(244,160,18,.07);font-weight:600;color:var(--accent);}
+.grand-row td{background:rgba(244,160,18,.15);font-weight:700;color:var(--accent);font-family:'Barlow Condensed',sans-serif;font-size:14px;border-top:2px solid var(--accent);}
+.transport-section-row td{background:rgba(59,130,246,.1);color:#60a5fa;font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700;border-top:1px solid rgba(59,130,246,.3);}
+.total-box{background:var(--steel-mid);border:2px solid var(--accent);border-radius:10px;padding:14px 18px;margin-top:14px;}
+.total-label{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.total-value{font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:900;color:var(--accent);margin-top:4px;}
+.storage-result{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px;margin-top:8px;font-family:'Barlow Condensed',sans-serif;font-size:14px;display:none;}
+.history-table{width:100%;border-collapse:collapse;font-size:12px;}
+.history-table th{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:1px solid var(--border);text-align:left;}
+.history-table td{padding:8px;border-bottom:1px solid rgba(138,155,176,.08);}
+.history-table tr:hover td{background:rgba(255,255,255,.03);}
+.template-editor{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:10px;}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--steel-light);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:11px;margin:3px;color:var(--text);}
+.chip .cx{color:var(--muted);font-size:13px;cursor:pointer;line-height:1;}
+.chip .cx:hover{color:var(--red);}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.badge-amber{background:rgba(244,160,18,.2);color:var(--accent);}
+.badge-blue{background:rgba(59,130,246,.2);color:#60a5fa;}
+.badge-green{background:rgba(34,197,94,.2);color:var(--green);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:1000;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--steel-mid);border:1px solid var(--accent);border-radius:12px;padding:22px;width:90%;max-width:480px;}
+.modal h3{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:var(--accent);margin-bottom:14px;letter-spacing:1px;text-transform:uppercase;}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+.info-box{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);border-radius:6px;padding:9px 12px;font-size:11px;color:#93c5fd;margin-bottom:10px;}
+.info-box-green{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);border-radius:6px;padding:9px 12px;font-size:11px;color:#86efac;margin-bottom:10px;}
+.tpl-filter-bar{background:var(--steel-mid);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:12px;}
+.lang-selector{display:flex;gap:6px;align-items:center;}
+.lang-btn{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--muted);transition:all .2s;text-transform:uppercase;}
+.lang-btn.active{background:var(--accent);color:#000;border-color:var(--accent);}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--steel);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.public-history-banner{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px;font-size:12px;color:#86efac;}
+.history-mode-badge{background:rgba(244,160,18,.2);color:var(--accent);border:1px solid rgba(244,160,18,.4);border-radius:6px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+@media(max-width:900px){.main{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="train-header">
+  <div class="header-inner">
+    <div style="font-size:38px;line-height:1;">🚂</div>
+    <div>
+      <div class="header-title">Freight Calculator PRO</div>
+      <div class="header-sub">Cargo &middot; Sea &middot; Rail &middot; Road</div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+      <button class="btn btn-secondary btn-sm" onclick="openShareModal()" id="btnOpenShare" style="font-size:11px;">🔗 Доступ</button>
+      <div class="lang-selector" id="uiLangSelector">
+        <span style="font-size:10px;color:var(--muted);letter-spacing:1px;">UI:</span>
+        <button class="lang-btn active" onclick="setUILang('ru')">RU</button>
+        <button class="lang-btn" onclick="setUILang('uk')">UA</button>
+        <button class="lang-btn" onclick="setUILang('en')">EN</button>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10px;color:var(--muted);" id="lblToday">Сегодня</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;" id="todayDate"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="rail-track"><div class="rail-tie"></div><div class="rail-tie"></div><div class="rail-tie"></div><div class="rail-tie"></div><div class="rail-tie"></div></div>
+
+<div class="tabs-bar">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('calc',this)" id="tabCalc">📋 Расчёт</div>
+    <div class="tab" onclick="switchTab('templates',this)" id="tabTemplates">📦 Шаблоны расходов</div>
+    <div class="tab" onclick="switchTab('history',this)" id="tabHistory">📈 История</div>
+  </div>
+</div>
+
+<!-- ========== TAB CALC ========== -->
+<div class="tab-panel active" id="tab-calc">
+<div class="main">
+
+<div class="panel">
+  <div class="section-label">📋 <span id="lblRequisites">Реквизиты</span></div>
+  <div class="row c2">
+    <div><label id="lblClient">Клиент</label><input id="client" placeholder="Название клиента"></div>
+    <div><label id="lblBooking">Букинг</label><input id="booking" placeholder="№ букинга"></div>
+  </div>
+
+  <div class="section-label" style="margin-top:14px;">🚢 <span id="lblLineTransport">Линия &amp; Транспорт</span></div>
+  <div class="row c2">
+    <div>
+      <label id="lblLine">Линия</label>
+      <div style="display:flex;gap:5px;">
+        <select id="line" style="flex:1;" onchange="onLineTransportChange()"></select>
+        <button class="btn btn-secondary btn-sm" onclick="openAddLineModal()" style="padding:0 10px;">+</button>
+      </div>
+    </div>
+    <div>
+      <label id="lblPortLoad">Порт загрузки</label>
+      <input id="portLoad" list="portLoadList" placeholder="Shanghai, CN" oninput="onLineTransportChange()">
+      <datalist id="portLoadList"></datalist>
+    </div>
+  </div>
+
+  <div class="section-label" style="margin-top:10px;">🚛 <span id="lblTransportTypes">Типы транспорта (маршруты)</span></div>
+  <div class="info-box" id="infoTransportTypes">Каждое направление рассчитывается отдельно по типу транспорта: Авто / Тент / ЖД</div>
+
+  <div class="section-label" style="margin-top:14px;">🗺️ <span id="lblRoutes">Маршруты</span></div>
+  <div id="routes"></div>
+  <button class="btn btn-secondary" onclick="addRoute()" style="width:100%;margin-top:4px;" id="btnAddRoute">+ Добавить маршрут</button>
+
+  <div class="section-label" style="margin-top:16px;">🕐 <span id="lblStorage">Хранение (опционально)</span></div>
+  <div class="row c2">
+    <div><label id="lblStartDate">Дата начала</label><input type="date" id="startDate"></div>
+    <div><label id="lblEndDate">Дата окончания</label><input type="date" id="endDate"></div>
+  </div>
+  <div class="row c2">
+    <div><label id="lblStorageRate">Ставка / день</label><input type="number" id="storageRate" placeholder="0" min="0"></div>
+    <div><label id="lblStorageCur">Валюта</label>
+      <select id="storageCurrency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="UAH">UAH</option></select>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-secondary btn-sm" onclick="calculateStorage()" id="btnCalcStorage">Посчитать хранение</button>
+    <button class="btn btn-green btn-sm" onclick="addStorageCost()" id="btnAddStorage">+ В расходы</button>
+  </div>
+  <div class="storage-result" id="storageResult"></div>
+
+  <div class="section-label" style="margin-top:16px;">💵 <span id="lblMarginSection">Маржа</span></div>
+  <div class="row c2">
+    <div><label id="lblMargin">Маржа (USD)</label><input type="number" id="margin" placeholder="0" min="0"></div>
+    <div style="display:flex;align-items:flex-end;">
+      <button class="btn btn-primary" style="width:100%;" onclick="calculateTotal()" id="btnCalculate">▶ Рассчитать</button>
+    </div>
+  </div>
+
+  <div class="total-box" id="totalBox" style="display:none;">
+    <div class="total-label" id="lblTotalUSD">Итого (USD)</div>
+    <div class="total-value" id="totalValue">—</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="totalBreakdown"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="section-label">📦 <span id="lblCosts">Расходы</span></div>
+  <div class="btn-row" style="margin-bottom:10px;">
+    <button class="btn btn-secondary btn-sm" onclick="loadTemplateCosts()" id="btnAutoFill">📄 Автозаполнение</button>
+    <button class="btn btn-secondary btn-sm" onclick="addCostRow()" id="btnAddCost">+ Расход</button>
+  </div>
+
+  <table class="cost-table">
+    <thead>
+      <tr>
+        <th style="width:38%;" id="thCostName">Название</th>
+        <th style="width:14%;" id="thCostAmt">Сумма</th>
+        <th style="width:10%;" id="thCostCur">Вал.</th>
+        <th style="width:22%;text-align:center;" id="thCostPerUnit" title="Умножать на кол-во контейнеров маршрута">На ед.</th>
+        <th style="width:28px;"></th>
+      </tr>
+    </thead>
+    <tbody id="costBody"></tbody>
+  </table>
+
+  <div class="divider"></div>
+  <div class="section-label">📊 <span id="lblSummaryTable">Итоговая таблица</span></div>
+  <div id="summaryWrap" style="display:none;">
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th id="thSumRoute">Маршрут</th><th id="thSumType">Тип</th><th id="thSumTransport" style="text-align:center;">Транспорт</th><th style="text-align:center;" id="thSumQty">Кол.</th>
+          <th style="text-align:right;" id="thSumRate">Ставка/ед.</th><th style="text-align:right;" id="thSumTotal">Итого USD</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody"></tbody>
+    </table>
+  </div>
+
+  <div class="btn-row" style="margin-top:14px;">
+    <button class="btn btn-green" onclick="saveRecord()" id="btnSave">💾 Сохранить</button>
+    <button class="btn btn-blue" onclick="openPDFModal()" id="btnPDF">📄 PDF клиенту</button>
+    <button class="btn btn-secondary" onclick="exportFullExcel()" id="btnExcel">📊 Excel полный</button>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- ========== TAB TEMPLATES ========== -->
+<div class="tab-panel" id="tab-templates">
+<div style="padding:22px;max-width:1000px;">
+  <div class="section-label">📦 <span id="lblFixedCosts">Фиксированные расходы</span></div>
+  <p style="font-size:13px;color:var(--muted);margin-bottom:14px;" id="tplDesc">
+    Задайте фиксированные расходы по комбинации: Линия + Порт загрузки + Тип контейнера + Тип транспорта. При автозаполнении они подставятся автоматически.
+  </p>
+
+  <div class="tpl-filter-bar">
+    <div class="row c4" style="margin-bottom:10px;">
+      <div><label id="lblTplLine">Линия</label><select id="tplLine" onchange="loadTemplateEditor()"></select></div>
+      <div><label id="lblTplPort">Порт загрузки</label>
+        <input id="tplPort" list="tplPortList" placeholder="Shanghai, CN" oninput="loadTemplateEditor()">
+        <datalist id="tplPortList"></datalist>
+      </div>
+      <div><label id="lblTplCtype">Тип контейнера</label>
+        <select id="tplCtype" onchange="loadTemplateEditor()">
+          <option value="ALL">Все типы</option>
+          <option>20DV</option><option>40DV</option><option>40HC</option><option>20RF</option><option>40RF</option><option>LCL</option>
+        </select>
+      </div>
+      <div><label id="lblTplTransport">Тип транспорта</label>
+        <select id="tplTransport" onchange="loadTemplateEditor()">
+          <option>Авто</option><option>Тент</option><option>ЖД</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="saveTemplate()">💾 <span id="lblSaveTemplate">Сохранить шаблон</span></button>
+      <button class="btn btn-secondary btn-sm" onclick="copyTemplateModal()">📋 <span id="lblCopyTemplate">Копировать в...</span></button>
+      <div style="margin-left:auto;font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--muted);" id="tplEditorTitle">—</div>
+    </div>
+  </div>
+
+  <div class="template-editor" id="templateEditor">
+    <table class="cost-table" style="margin-bottom:10px;">
+      <thead>
+        <tr>
+          <th style="width:42%;" id="thTplName">Название расхода</th>
+          <th style="width:20%;" id="thTplAmt">Фикс. сумма</th>
+          <th style="width:13%;" id="thTplCur">Вал.</th>
+          <th style="width:18%;text-align:center;" id="thTplPerUnit">На ед.</th>
+          <th style="width:28px;"></th>
+        </tr>
+      </thead>
+      <tbody id="tplBody"></tbody>
+    </table>
+    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+      <div style="flex:2;min-width:140px;"><label id="lblNewTplName">Название</label><input id="newTplName" placeholder="Новый расход..."></div>
+      <div style="flex:0 0 90px;"><label id="lblNewTplVal">Сумма</label><input id="newTplVal" type="number" placeholder="0"></div>
+      <div style="flex:0 0 75px;"><label id="lblNewTplCur">Вал.</label>
+        <select id="newTplCur"><option value="USD">USD</option><option value="EUR">EUR</option><option value="UAH">UAH</option></select>
+      </div>
+      <div style="flex:0 0 80px;display:flex;flex-direction:column;"><label id="lblNewTplPU">На ед.</label>
+        <input type="checkbox" id="newTplPerUnit" checked style="width:auto;cursor:pointer;accent-color:var(--accent);margin-top:8px;">
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="addTplRow()" style="margin-bottom:1px;" id="btnAddTplRow">+ Добавить</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-label">🚢 <span id="lblManageLines">Управление линиями</span></div>
+  <div style="display:flex;gap:8px;margin-bottom:8px;max-width:420px;">
+    <input id="newLineInput" placeholder="Название новой линии...">
+    <button class="btn btn-primary" onclick="addLineFromSettings()" id="btnAddLine">+ Добавить</button>
+  </div>
+  <div style="margin-bottom:8px;">
+    <label id="lblNewPort" style="font-size:11px;color:var(--muted);">Новый порт загрузки</label>
+    <div style="display:flex;gap:8px;max-width:420px;margin-top:4px;">
+      <input id="newPortInput" placeholder="Shanghai, CN">
+      <button class="btn btn-primary" onclick="addPortFromSettings()" id="btnAddPort">+ Добавить</button>
+    </div>
+  </div>
+  <div id="linesChips" style="margin-bottom:10px;"></div>
+  <div id="portsChips"></div>
+</div>
+</div>
+
+<!-- ========== TAB HISTORY ========== -->
+<div class="tab-panel" id="tab-history">
+<div style="padding:22px;">
+  <div id="publicHistoryBanner" style="display:none;" class="public-history-banner">
+    👁 <span id="lblPublicView">Публичный просмотр истории — доступно всем по ссылке</span>
+    <span class="history-mode-badge" id="lblPublicBadge">PUBLIC</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+    <div class="section-label" style="margin-bottom:0;flex:1;">📈 <span id="lblHistoryTitle">История расчётов</span></div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-secondary btn-sm" onclick="copyHistoryLink()" id="btnShareHistory">🔗 <span id="lblShareLink">Поделиться</span></button>
+      <button class="btn btn-danger btn-sm" onclick="clearHistory()" id="btnClearHistory">🗑 <span id="lblClear">Очистить</span></button>
+    </div>
+  </div>
+  <div id="historyFilters" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <input id="historySearch" placeholder="🔍 Поиск..." style="max-width:220px;padding:6px 10px;" oninput="renderHistory()">
+    <select id="historyFilterLine" onchange="renderHistory()" style="max-width:140px;padding:6px 10px;">
+      <option value="">Все линии</option>
+    </select>
+    <select id="historyFilterTransport" onchange="renderHistory()" style="max-width:140px;padding:6px 10px;">
+      <option value="">Все транспорт</option>
+      <option>Авто</option><option>Тент</option><option>ЖД</option>
+    </select>
+  </div>
+  <table class="history-table">
+    <thead><tr>
+      <th id="thHDate">Дата</th><th id="thHClient">Клиент</th><th id="thHBooking">Букинг</th>
+      <th id="thHLine">Линия</th><th id="thHTransport">Транспорт</th>
+      <th id="thHTotal">Итого USD</th><th></th>
+    </tr></thead>
+    <tbody id="historyBody"></tbody>
+  </table>
+</div>
+</div>
+
+<!-- MODAL: Add Line -->
+<div class="modal-overlay" id="modalAddLine">
+  <div class="modal">
+    <h3 id="modalAddLineTitle">+ Добавить линию</h3>
+    <label id="lblModalLineName">Название линии</label>
+    <input id="modalLineInput" placeholder="например: HAPAG-LLOYD" style="margin:8px 0 14px;">
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="confirmAddLine()" id="btnConfirmLine">Добавить</button>
+      <button class="btn btn-secondary" onclick="closeModal('modalAddLine')" id="btnCancelLine">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PDF Language -->
+<div class="modal-overlay" id="modalPDF">
+  <div class="modal">
+    <h3 id="modalPDFTitle">📄 PDF клиенту</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;" id="modalPDFDesc">Выберите язык PDF-документа для клиента:</p>
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <button class="btn btn-secondary" style="flex:1;" onclick="exportClientPDF('ru')" id="btnPDFRu">🇷🇺 Русский</button>
+      <button class="btn btn-secondary" style="flex:1;" onclick="exportClientPDF('uk')" id="btnPDFUk">🇺🇦 Українська</button>
+      <button class="btn btn-secondary" style="flex:1;" onclick="exportClientPDF('en')" id="btnPDFEn">🇬🇧 English</button>
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="closeModal('modalPDF')" style="width:100%;" id="btnClosePDF">Отмена</button>
+  </div>
+</div>
+
+<!-- MODAL: Copy Template -->
+<div class="modal-overlay" id="modalCopyTemplate">
+  <div class="modal">
+    <h3>📋 <span id="modalCopyTitle">Копировать шаблон в...</span></
